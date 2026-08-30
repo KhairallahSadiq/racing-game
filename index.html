@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>لعبة سباق الطريق الحديثة</title>
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --road-color: #1a2238;
+            --line-color: #00f2fe;
+            --player-color: #ff007f;
+            --obstacle-color: #00f2fe;
+            --ui-color: #ffffff;
+            --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: var(--bg-color);
+            font-family: var(--font-family);
+            color: var(--ui-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            touch-action: none;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            max-width: 450px;
+            height: 100%;
+            max-height: 900px;
+            background-color: var(--road-color);
+            box-shadow: 0 0 40px rgba(0, 242, 254, 0.15);
+            overflow: hidden;
+            border-left: 2px solid rgba(255, 255, 255, 0.05);
+            border-right: 2px solid rgba(255, 255, 255, 0.05);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(11, 15, 25, 0.90);
+            backdrop-filter: blur(8px);
+            text-align: center;
+            padding: 15px;
+            box-sizing: border-box;
+            z-index: 10;
+            overflow-y: auto;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        h1 {
+            font-size: 2.2em;
+            margin-bottom: 5px;
+            background: linear-gradient(45deg, #ff007f, #00f2fe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px rgba(255, 0, 127, 0.3);
+        }
+
+        p {
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            line-height: 1.4;
+            color: #a0aec0;
+        }
+
+        .players-inputs {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            width: 80%;
+            max-width: 250px;
+            margin-bottom: 10px;
+        }
+
+        input[type="text"] {
+            padding: 8px 12px;
+            font-size: 0.95em;
+            border-radius: 20px;
+            border: 2px solid rgba(0, 242, 254, 0.3);
+            background: rgba(26, 34, 56, 0.8);
+            color: white;
+            text-align: center;
+            outline: none;
+            font-family: var(--font-family);
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        input[type="text"]:focus {
+            border-color: #00f2fe;
+            box-shadow: 0 0 10px rgba(0, 242, 254, 0.4);
+        }
+
+        button {
+            padding: 10px 30px;
+            font-size: 1.1em;
+            background: linear-gradient(135deg, #ff007f, #7928ca);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.2s;
+            box-shadow: 0 5px 20px rgba(255, 0, 127, 0.4);
+            font-family: var(--font-family);
+            font-weight: bold;
+            letter-spacing: 1px;
+            margin-top: 5px;
+            margin-bottom: 5px;
+        }
+
+        button:active {
+            transform: scale(0.96);
+            box-shadow: 0 2px 10px rgba(255, 0, 127, 0.4);
+        }
+
+        .secondary-btn {
+            background: linear-gradient(135deg, #1a2238, #2a3b5f);
+            border: 1px solid rgba(0, 242, 254, 0.3);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .reset-list-btn {
+            background: rgba(255, 0, 127, 0.2);
+            border: 1px solid rgba(255, 0, 127, 0.4);
+            color: #ff758c;
+            font-size: 0.65em;
+            padding: 4px 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 5px;
+            width: 100%;
+            font-family: var(--font-family);
+            transition: background 0.2s;
+        }
+
+        .reset-list-btn:hover {
+            background: rgba(255, 0, 127, 0.4);
+            color: #ffffff;
+        }
+
+        #score-board {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            left: 15px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85em;
+            font-weight: bold;
+            pointer-events: none;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+            z-index: 5;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(4px);
+        }
+
+        .leaderboards-wrapper {
+            display: flex;
+            gap: 8px;
+            width: 95%;
+            max-width: 380px;
+            margin-bottom: 8px;
+            justify-content: center;
+        }
+
+        .leaderboard-container {
+            background: rgba(26, 34, 56, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 8px;
+            flex: 1;
+            max-height: 140px;
+            overflow-y: auto;
+            text-align: right;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .leaderboard-title {
+            font-size: 0.8em;
+            color: #00f2fe;
+            margin-bottom: 4px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .leaderboard-items-box {
+            overflow-y: auto;
+            max-height: 80px;
+            flex-grow: 1;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.72em;
+            color: #cbd5e1;
+            padding: 2px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .leaderboard-item:last-child {
+            border-bottom: none;
+        }
+
+        .mobile-controls {
+            position: absolute;
+            bottom: 30px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 30px;
+            box-sizing: border-box;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .control-btn {
+            pointer-events: auto;
+            width: 80px;
+            height: 80px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            border-radius: 24px;
+            color: white;
+            font-size: 2em;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            backdrop-filter: blur(5px);
+            transition: background 0.2s, border-color 0.2s;
+        }
+        
+        .control-btn:active {
+             background: rgba(255, 255, 255, 0.18);
+             border-color: rgba(255, 255, 255, 0.4);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Score UI -->
+        <div id="score-board">
+            <div>المسافة: <span id="distance-display">0 م</span></div>
+            <div>أفضل: <span id="high-score-display">0 م</span></div>
+            <div>السرعة: <span id="speed-multiplier-display">1.0</span>x</div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="ui-layer">
+            <h1>CYBER ROAD</h1>
+            <p>وضع لاعبان بالتناوب. أدخل أسماء السائقين وابدأ التحدي.</p>
+            
+            <div class="players-inputs">
+                <input type="text" id="player1-name-input" placeholder="اسم اللاعب الأول" maxlength="12" value="اللاعب 1">
+                <input type="text" id="player2-name-input" placeholder="اسم اللاعب الثاني" maxlength="12" value="اللاعب 2">
+            </div>
+
+            <!-- Home Leaderboards Integration -->
+            <div class="leaderboards-wrapper">
+                <div class="leaderboard-container">
+                    <div>
+                        <div class="leaderboard-title">أفضل النتائج</div>
+                        <div class="leaderboard-items-box" id="home-leaderboard-list"></div>
+                    </div>
+                    <button class="reset-list-btn" id="home-reset-best-btn">تصفير الأفضل</button>
+                </div>
+                <div class="leaderboard-container">
+                    <div>
+                        <div class="leaderboard-title">جميع النتائج</div>
+                        <div class="leaderboard-items-box" id="home-all-scores-list"></div>
+                    </div>
+                    <button class="reset-list-btn" id="home-reset-all-btn">تصفير الكل</button>
+                </div>
+            </div>
+
+            <button id="start-btn">ابدأ السباق</button>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="end-screen" class="ui-layer hidden">
+            <h1 id="end-title">انتهت رحلة اللاعب</h1>
+            <p>صاحب الدور: <span id="current-turn-name-display"></span></p>
+            <p>المسافة المقطوعة: <span id="final-distance-display">0 م</span></p>
+            
+            <div class="leaderboards-wrapper">
+                <div class="leaderboard-container">
+                    <div>
+                        <div class="leaderboard-title">أفضل النتائج</div>
+                        <div class="leaderboard-items-box" id="leaderboard-list"></div>
+                    </div>
+                    <button class="reset-list-btn" id="end-reset-best-btn">تصفير الأفضل</button>
+                </div>
+                <div class="leaderboard-container">
+                    <div>
+                        <div class="leaderboard-title">جميع النتائج</div>
+                        <div class="leaderboard-items-box" id="all-scores-list"></div>
+                    </div>
+                    <button class="reset-list-btn" id="end-reset-all-btn">تصفير الكل</button>
+                </div>
+            </div>
+
+            <button id="restart-btn">التالي / إعادة المحاولة</button>
+            <button id="home-btn" class="secondary-btn">الرئيسية</button>
+        </div>
+        
+        <!-- Mobile Controls -->
+        <div class="mobile-controls">
+            <div id="right-btn" class="control-btn">→</div>
+            <div id="left-btn" class="control-btn">←</div>
+        </div>
+    </div>
+
+    <script>
+        // --- Configuration Settings ---
+        const CONFIG = {
+            laneCount: 3,
+            initialSpeed: 380,          // Initial world speed pixels per second
+            maxSpeed: 1100,             // Maximum world speed pixels per second
+            speedIncreaseRate: 18,      // Speed increase per second
+            rowSpacing: 380,            // Vertical distance between obstacle rows
+            laneChangeDuration: 0.14,   // Fluid transition duration
+            collisionScale: 0.75        // Shrink collision box slightly relative to sprite size
+        };
+
+        // --- Distance Formatting Utility ---
+        function formatDistance(meters) {
+            let m = Math.floor(meters);
+            if (m >= 1000) {
+                return (m / 1000).toFixed(2) + " كم";
+            }
+            return m.toLocaleString('en-US') + " م";
+        }
+
+        // --- Web Audio API Synthesizer Setup ---
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSound(type) {
+            if (!audioCtx) return;
+            try {
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'score') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(587.33, now);
+                    osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                } else if (type === 'collision') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(140, now);
+                    osc.frequency.exponentialRampToValueAtTime(30, now + 0.4);
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                } else if (type === 'gameover') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.exponentialRampToValueAtTime(90, now + 0.6);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+                    osc.start(now);
+                    osc.stop(now + 0.6);
+                } else if (type === 'powerup') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(400, now);
+                    osc.frequency.exponentialRampToValueAtTime(1200, now + 0.2);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                }
+            } catch (e) {
+                console.error("Audio playback error:", e);
+            }
+        }
+
+        // --- Game State Variables ---
+        let gameState = {
+            isRunning: false,
+            distance: 0,
+            currentSpeed: CONFIG.initialSpeed,
+            laneWidth: 0,
+            roadLinesOffset: 0,
+            timeSinceLastSpawn: 0,
+            animationFrameId: null,
+            lastTimestamp: 0,
+            
+            // Two Players Mode Turn Management
+            player1Name: "اللاعب 1",
+            player2Name: "اللاعب 2",
+            currentTurnPlayer: 1, // 1 for Player 1, 2 for Player 2
+            
+            leaderboard: JSON.parse(localStorage.getItem('cyberRoadLeaderboard')) || [],
+            allScores: JSON.parse(localStorage.getItem('cyberRoadAllScores')) || [],
+            highScore: 0,
+            lastScoreMilestone: 0,
+            
+            // Temporary Powers State
+            hasShield: false,
+            slowMoTimer: 0,
+            
+            player: {
+                lane: 1,                // 0: Left, 1: Middle, 2: Right
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
+                targetX: 0,
+                startX: 0,
+                transitionProgress: 1,  
+                transitionTimer: 0
+            },
+            
+            obstacles: [],
+            powerUps: []
+        };
+
+        // Calculate initial high score from leaderboard
+        if (gameState.leaderboard.length > 0) {
+            gameState.highScore = gameState.leaderboard[0].score;
+        }
+
+        // --- DOM Elements ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const startScreen = document.getElementById('start-screen');
+        const endScreen = document.getElementById('end-screen');
+        const startBtn = document.getElementById('start-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const homeBtn = document.getElementById('home-btn');
+        const leftBtn = document.getElementById('left-btn');
+        const rightBtn = document.getElementById('right-btn');
+        const player1NameInput = document.getElementById('player1-name-input');
+        const player2NameInput = document.getElementById('player2-name-input');
+        const distanceDisplay = document.getElementById('distance-display');
+        const highScoreDisplay = document.getElementById('high-score-display');
+        const speedMultiplierDisplay = document.getElementById('speed-multiplier-display');
+        const finalDistanceDisplay = document.getElementById('final-distance-display');
+        const currentTurnNameDisplay = document.getElementById('current-turn-name-display');
+        const endTitle = document.getElementById('end-title');
+        
+        const leaderboardList = document.getElementById('leaderboard-list');
+        const allScoresList = document.getElementById('all-scores-list');
+        const homeLeaderboardList = document.getElementById('home-leaderboard-list');
+        const homeAllScoresList = document.getElementById('home-all-scores-list');
+
+        const homeResetBestBtn = document.getElementById('home-reset-best-btn');
+        const homeResetAllBtn = document.getElementById('home-reset-all-btn');
+        const endResetBestBtn = document.getElementById('end-reset-best-btn');
+        const endResetAllBtn = document.getElementById('end-reset-all-btn');
+
+        // --- Initialization & Setup ---
+        function init() {
+            highScoreDisplay.innerText = formatDistance(gameState.highScore);
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+            renderLeaderboardUI();
+            
+            startBtn.addEventListener('click', () => {
+                initAudio();
+                startSession();
+            });
+            restartBtn.addEventListener('click', () => {
+                initAudio();
+                nextTurnOrRestart();
+            });
+            homeBtn.addEventListener('click', () => {
+                initAudio();
+                returnToHomeScreen();
+            });
+
+            // Reset Listeners
+            homeResetBestBtn.addEventListener('click', resetBestScores);
+            endResetBestBtn.addEventListener('click', resetBestScores);
+            homeResetAllBtn.addEventListener('click', resetAllScores);
+            endResetAllBtn.addEventListener('click', resetAllScores);
+            
+            setupInputs();
+        }
+
+        function resetBestScores() {
+            gameState.leaderboard = [];
+            gameState.highScore = 0;
+            localStorage.removeItem('cyberRoadLeaderboard');
+            renderLeaderboardUI();
+            updateUI();
+        }
+
+        function resetAllScores() {
+            gameState.allScores = [];
+            localStorage.removeItem('cyberRoadAllScores');
+            renderLeaderboardUI();
+        }
+
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            
+            gameState.laneWidth = canvas.width / CONFIG.laneCount;
+            
+            gameState.player.width = gameState.laneWidth * 0.58;
+            gameState.player.height = gameState.player.width * 1.9;
+            gameState.player.y = canvas.height - gameState.player.height - 50;
+            
+            updatePlayerLanePositions();
+        }
+
+        function updatePlayerLanePositions() {
+            const targetLaneX = gameState.player.lane * gameState.laneWidth + (gameState.laneWidth / 2) - (gameState.player.width / 2);
+            gameState.player.targetX = targetLaneX;
+            if (gameState.player.transitionProgress >= 1) {
+                gameState.player.x = targetLaneX;
+            }
+        }
+
+        // --- Consolidated State Reset Function ---
+        function resetGameState() {
+            if (gameState.animationFrameId) {
+                cancelAnimationFrame(gameState.animationFrameId);
+                gameState.animationFrameId = null;
+            }
+
+            gameState.distance = 0;
+            gameState.currentSpeed = CONFIG.initialSpeed;
+            gameState.roadLinesOffset = 0;
+            gameState.timeSinceLastSpawn = CONFIG.rowSpacing; 
+            gameState.obstacles = [];
+            gameState.powerUps = [];
+            gameState.lastScoreMilestone = 0;
+            gameState.hasShield = false;
+            gameState.slowMoTimer = 0;
+            
+            gameState.player.lane = 1;
+            gameState.player.transitionProgress = 1;
+            gameState.player.transitionTimer = 0;
+            updatePlayerLanePositions();
+            gameState.player.x = gameState.player.targetX;
+
+            updateUI();
+        }
+
+        // --- Input Management ---
+        function setupInputs() {
+            window.addEventListener('keydown', (e) => {
+                if (!gameState.isRunning) return;
+                if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                    movePlayer('left');
+                } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                    movePlayer('right');
+                }
+            });
+
+            leftBtn.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                movePlayer('left');
+            });
+            rightBtn.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                movePlayer('right');
+            });
+
+            let touchStartX = 0;
+            canvas.addEventListener('touchstart', (e) => {
+                if (e.touches.length > 0) {
+                    touchStartX = e.touches[0].clientX;
+                }
+            }, { passive: true });
+
+            canvas.addEventListener('touchend', (e) => {
+                if (!gameState.isRunning || e.changedTouches.length === 0) return;
+                let touchEndX = e.changedTouches[0].clientX;
+                let diff = touchEndX - touchStartX;
+                
+                if (Math.abs(diff) > 35) {
+                    if (diff > 0) {
+                        movePlayer('left');
+                    } else {
+                        movePlayer('right');
+                    }
+                }
+            }, { passive: true });
+        }
+
+        function movePlayer(direction) {
+            if (!gameState.isRunning) return;
+            
+            let newLane = gameState.player.lane;
+            if (direction === 'left' && newLane > 0) {
+                newLane--;
+            } else if (direction === 'right' && newLane < CONFIG.laneCount - 1) {
+                newLane++;
+            }
+
+            if (newLane !== gameState.player.lane) {
+                gameState.player.lane = newLane;
+                gameState.player.startX = gameState.player.x;
+                gameState.player.targetX = gameState.player.lane * gameState.laneWidth + (gameState.laneWidth / 2) - (gameState.player.width / 2);
+                gameState.player.transitionTimer = 0;
+                gameState.player.transitionProgress = 0;
+            }
+        }
+
+        // --- Game Flow Control ---
+        function startSession() {
+            let p1 = player1NameInput.value.trim();
+            let p2 = player2NameInput.value.trim();
+            if (p1) gameState.player1Name = p1;
+            if (p2) gameState.player2Name = p2;
+
+            gameState.currentTurnPlayer = 1;
+            startGame();
+        }
+
+        function nextTurnOrRestart() {
+            if (gameState.currentTurnPlayer === 1) {
+                gameState.currentTurnPlayer = 2;
+                startGame();
+            } else {
+                gameState.currentTurnPlayer = 1;
+                startSession();
+            }
+        }
+
+        function returnToHomeScreen() {
+            if (gameState.animationFrameId) {
+                cancelAnimationFrame(gameState.animationFrameId);
+                gameState.animationFrameId = null;
+            }
+            gameState.isRunning = false;
+            endScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+            renderLeaderboardUI();
+        }
+
+        function startGame() {
+            resetGameState();
+            
+            startScreen.classList.add('hidden');
+            endScreen.classList.add('hidden');
+            
+            gameState.isRunning = true;
+            gameState.lastTimestamp = performance.now();
+            gameState.animationFrameId = requestAnimationFrame(gameLoop);
+        }
+
+        function saveScoreToLeaderboard(name, score) {
+            let finalScore = Math.floor(score);
+            
+            // Leaderboard (Best scores sorted descending)
+            gameState.leaderboard.push({ name: name, score: finalScore });
+            gameState.leaderboard.sort((a, b) => b.score - a.score);
+            gameState.leaderboard = gameState.leaderboard.slice(0, 5); 
+            localStorage.setItem('cyberRoadLeaderboard', JSON.stringify(gameState.leaderboard));
+
+            // All scores (Added to the end so newest is at the bottom, or we can unshift to make newest at top. Requirement says: "قائمة جميع النتائج تنازليا بحيث من الاحدث الى الاقدم الاسماء")
+            gameState.allScores.unshift({ name: name, score: finalScore });
+            gameState.allScores = gameState.allScores.slice(0, 10); // Keep max 10 recent items
+            localStorage.setItem('cyberRoadAllScores', JSON.stringify(gameState.allScores));
+            
+            if (gameState.leaderboard.length > 0) {
+                gameState.highScore = gameState.leaderboard[0].score;
+            }
+        }
+
+        function renderLeaderboardUI() {
+            const populateList = (container, data) => {
+                container.innerHTML = '';
+                if (data.length === 0) {
+                    let div = document.createElement('div');
+                    div.className = 'leaderboard-item';
+                    div.style.justifyContent = 'center';
+                    div.innerText = 'لا توجد نتائج مسجلة';
+                    container.appendChild(div);
+                } else {
+                    data.forEach((entry, index) => {
+                        let div = document.createElement('div');
+                        div.className = 'leaderboard-item';
+                        div.innerHTML = `<span>${index + 1}. ${entry.name}</span><span>${formatDistance(entry.score)}</span>`;
+                        container.appendChild(div);
+                    });
+                }
+            };
+
+            populateList(leaderboardList, gameState.leaderboard);
+            populateList(allScoresList, gameState.allScores);
+            populateList(homeLeaderboardList, gameState.leaderboard);
+            populateList(homeAllScoresList, gameState.allScores);
+        }
+
+        function gameOver() {
+            gameState.isRunning = false;
+            
+            if (gameState.animationFrameId) {
+                cancelAnimationFrame(gameState.animationFrameId);
+                gameState.animationFrameId = null;
+            }
+
+            playSound('collision');
+            setTimeout(() => playSound('gameover'), 250);
+
+            let activePlayerName = gameState.currentTurnPlayer === 1 ? gameState.player1Name : gameState.player2Name;
+            saveScoreToLeaderboard(activePlayerName, gameState.distance);
+
+            currentTurnNameDisplay.innerText = activePlayerName;
+            if (gameState.currentTurnPlayer === 1) {
+                endTitle.innerText = "انتهت رحلة اللاعب الأول";
+                restartBtn.innerText = "دور اللاعب الثاني";
+            } else {
+                endTitle.innerText = "انتهت رحلة اللاعب الثاني";
+                restartBtn.innerText = "بدء من جديد";
+            }
+
+            finalDistanceDisplay.innerText = formatDistance(gameState.distance);
+            highScoreDisplay.innerText = formatDistance(gameState.highScore);
+            renderLeaderboardUI();
+            endScreen.classList.remove('hidden');
+        }
+
+        // --- Main Game Loop ---
+        function gameLoop(timestamp) {
+            if (!gameState.isRunning) return;
+
+            let deltaTime = (timestamp - gameState.lastTimestamp) / 1000;
+            gameState.lastTimestamp = timestamp;
+            if (deltaTime > 0.05) {
+                deltaTime = 0.05;
+            }
+
+            update(deltaTime);
+            draw();
+
+            gameState.animationFrameId = requestAnimationFrame(gameLoop);
+        }
+
+        // --- Game Update Logic ---
+        function update(dt) {
+            let effectiveSpeed = gameState.currentSpeed;
+            if (gameState.slowMoTimer > 0) {
+                gameState.slowMoTimer -= dt;
+                effectiveSpeed *= 0.5;
+            }
+
+            if (gameState.currentSpeed < CONFIG.maxSpeed) {
+                gameState.currentSpeed += CONFIG.speedIncreaseRate * dt;
+                if (gameState.currentSpeed > CONFIG.maxSpeed) {
+                    gameState.currentSpeed = CONFIG.maxSpeed;
+                }
+            }
+
+            gameState.distance += effectiveSpeed * dt;
+
+            let currentMilestone = Math.floor(gameState.distance / 100);
+            if (currentMilestone > gameState.lastScoreMilestone) {
+                gameState.lastScoreMilestone = currentMilestone;
+                playSound('score');
+            }
+
+            gameState.roadLinesOffset += effectiveSpeed * dt;
+            if (gameState.roadLinesOffset >= 100) {
+                gameState.roadLinesOffset %= 100;
+            }
+
+            if (gameState.player.transitionProgress < 1) {
+                gameState.player.transitionTimer += dt;
+                gameState.player.transitionProgress = gameState.player.transitionTimer / CONFIG.laneChangeDuration;
+                if (gameState.player.transitionProgress >= 1) {
+                    gameState.player.transitionProgress = 1;
+                    gameState.player.x = gameState.player.targetX;
+                } else {
+                    let t = gameState.player.transitionProgress;
+                    let ease = t * (2 - t);
+                    gameState.player.x = gameState.player.startX + (gameState.player.targetX - gameState.player.startX) * ease;
+                }
+            }
+
+            for (let i = 0; i < gameState.obstacles.length; i++) {
+                gameState.obstacles[i].y += effectiveSpeed * dt;
+            }
+            gameState.obstacles = gameState.obstacles.filter(obs => obs.y < canvas.height + 150);
+
+            for (let i = 0; i < gameState.powerUps.length; i++) {
+                gameState.powerUps[i].y += effectiveSpeed * dt;
+            }
+            gameState.powerUps = gameState.powerUps.filter(p => p.y < canvas.height + 150);
+
+            gameState.timeSinceLastSpawn += effectiveSpeed * dt;
+            if (gameState.timeSinceLastSpawn >= CONFIG.rowSpacing) {
+                spawnObstacleRow();
+                gameState.timeSinceLastSpawn = 0;
+            }
+
+            checkCollisions();
+            updateUI();
+        }
+
+        function spawnObstacleRow() {
+            let safeLane = Math.floor(Math.random() * CONFIG.laneCount);
+            
+            for (let i = 0; i < CONFIG.laneCount; i++) {
+                if (i !== safeLane) {
+                    let obsWidth = gameState.laneWidth * 0.58;
+                    let obsHeight = obsWidth * 1.9;
+                    let obsX = i * gameState.laneWidth + (gameState.laneWidth / 2) - (obsWidth / 2);
+                    
+                    gameState.obstacles.push({
+                        x: obsX,
+                        y: -obsHeight - 50,
+                        width: obsWidth,
+                        height: obsHeight,
+                        lane: i
+                    });
+                } else {
+                    if (Math.random() < 0.35) {
+                        let pSize = 35;
+                        let pX = i * gameState.laneWidth + (gameState.laneWidth / 2) - (pSize / 2);
+                        let pType = Math.random() < 0.5 ? 'shield' : 'slowmo';
+                        gameState.powerUps.push({
+                            x: pX,
+                            y: -100,
+                            width: pSize,
+                            height: pSize,
+                            type: pType,
+                            lane: i
+                        });
+                    }
+                }
+            }
+        }
+
+        function checkCollisions() {
+            let p = gameState.player;
+            let pBox = {
+                x: p.x + p.width * (1 - CONFIG.collisionScale) / 2,
+                y: p.y + p.height * (1 - CONFIG.collisionScale) / 2,
+                width: p.width * CONFIG.collisionScale,
+                height: p.height * CONFIG.collisionScale
+            };
+
+            for (let i = gameState.obstacles.length - 1; i >= 0; i--) {
+                let obs = gameState.obstacles[i];
+                let oBox = {
+                    x: obs.x + obs.width * (1 - CONFIG.collisionScale) / 2,
+                    y: obs.y + obs.height * (1 - CONFIG.collisionScale) / 2,
+                    width: obs.width * CONFIG.collisionScale,
+                    height: obs.height * CONFIG.collisionScale
+                };
+
+                if (
+                    pBox.x < oBox.x + oBox.width &&
+                    pBox.x + pBox.width > oBox.x &&
+                    pBox.y < oBox.y + oBox.height &&
+                    pBox.y + pBox.height > oBox.y
+                ) {
+                    if (gameState.hasShield) {
+                        gameState.hasShield = false;
+                        playSound('powerup');
+                        gameState.obstacles.splice(i, 1);
+                    } else {
+                        gameOver();
+                    }
+                    break;
+                }
+            }
+
+            for (let i = gameState.powerUps.length - 1; i >= 0; i--) {
+                let pw = gameState.powerUps[i];
+                if (
+                    pBox.x < pw.x + pw.width &&
+                    pBox.x + pBox.width > pw.x &&
+                    pBox.y < pw.y + pw.height &&
+                    pBox.y + pBox.height > pw.y
+                ) {
+                    playSound('powerup');
+                    if (pw.type === 'shield') {
+                        gameState.hasShield = true;
+                    } else if (pw.type === 'slowmo') {
+                        gameState.slowMoTimer = 3.0; 
+                    }
+                    gameState.powerUps.splice(i, 1);
+                }
+            }
+        }
+
+        function updateUI() {
+            distanceDisplay.innerText = formatDistance(gameState.distance);
+            highScoreDisplay.innerText = formatDistance(gameState.highScore);
+            let speedText = (gameState.currentSpeed / CONFIG.initialSpeed).toFixed(1);
+            if (gameState.slowMoTimer > 0) {
+                speedText += " (بطيء)";
+            }
+            if (gameState.hasShield) {
+                speedText += " [درع]";
+            }
+            speedMultiplierDisplay.innerText = speedText;
+        }
+
+        // --- Rendering Engine ---
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#141b2d';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = 'rgba(0, 242, 254, 0.03)';
+            ctx.fillRect(0, 0, 15, canvas.height);
+            ctx.fillRect(canvas.width - 15, 0, 15, canvas.height);
+
+            ctx.strokeStyle = '#00f2fe';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([50, 40]);
+            ctx.lineDashOffset = -gameState.roadLinesOffset;
+
+            for (let i = 1; i < CONFIG.laneCount; i++) {
+                let x = i * gameState.laneWidth;
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            ctx.setLineDash([]); 
+
+            for (let obs of gameState.obstacles) {
+                drawModernCar(ctx, obs.x, obs.y, obs.width, obs.height, '#00f2fe', '#0077ff');
+            }
+
+            for (let pw of gameState.powerUps) {
+                drawPowerUp(ctx, pw);
+            }
+
+            let activePlayerColor = gameState.currentTurnPlayer === 1 ? '#ff007f' : '#ffaa00';
+            let activeAccentColor = gameState.currentTurnPlayer === 1 ? '#ff758c' : '#ffcc44';
+            drawModernCar(ctx, gameState.player.x, gameState.player.y, gameState.player.width, gameState.player.height, activePlayerColor, activeAccentColor, gameState.hasShield);
+        }
+
+        function drawPowerUp(context, pw) {
+            context.save();
+            context.translate(pw.x + pw.width / 2, pw.y + pw.height / 2);
+            context.shadowColor = pw.type === 'shield' ? '#00f2fe' : '#ffd700';
+            context.shadowBlur = 15;
+            context.fillStyle = pw.type === 'shield' ? '#00f2fe' : '#ffd700';
+            context.beginPath();
+            context.arc(0, 0, pw.width / 2, 0, Math.PI * 2);
+            context.fill();
+            context.fillStyle = '#0b0f19';
+            context.font = 'bold 16px sans-serif';
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.fillText(pw.type === 'shield' ? '🛡️' : '⏱️', 0, 0);
+            context.restore();
+        }
+
+        function drawModernCar(context, x, y, width, height, primaryColor, accentColor, hasShield = false) {
+            context.save();
+            context.translate(x, y);
+
+            context.shadowColor = primaryColor;
+            context.shadowBlur = 12;
+
+            if (hasShield) {
+                context.strokeStyle = '#00f2fe';
+                context.lineWidth, context.lineWidth = 4;
+                context.beginPath();
+                context.arc(width / 2, height / 2, width * 0.7, 0, Math.PI * 2);
+                context.stroke();
+            }
+
+            context.fillStyle = primaryColor;
+            context.beginPath();
+            context.roundRect(width * 0.1, height * 0.1, width * 0.8, height * 0.8, width * 0.25);
+            context.fill();
+
+            context.fillStyle = '#0b0f19';
+            context.beginPath();
+            context.roundRect(width * 0.2, height * 0.3, width * 0.6, height * 0.35, width * 0.15);
+            context.fill();
+
+            context.fillStyle, context.fillStyle = accentColor;
+            context.fillRect(width * 0.25, height * 0.33, width * 0.5, height * 0.12);
+
+            context.fillStyle = '#ffffff';
+            context.fillRect(width * 0.15, height * 0.05, width * 0.2, height * 0.04);
+            context.fillRect(width * 0.65, height * 0.05, width * 0.2, height * 0.04);
+
+            context.restore();
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
